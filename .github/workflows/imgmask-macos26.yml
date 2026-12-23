@@ -1,0 +1,37 @@
+# A short-lived branch's own check (#10652): which placeholder cards Vision
+# reads short on macOS 26. Never on main.
+name: imgmask on macOS 26
+
+on:
+  push:
+    branches: [test/imgmask-macos26]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: macOS build
+        run: sw_vers; uname -a
+      - name: Read the cards
+        env:
+          ZZ_OUT: ${{ runner.temp }}/cards
+          ZZ_SIZES: "16,14"
+          ZZ_N: "60"
+        run: go test -tags nogui -vet=off -count=1 -timeout 17m -run 'TestZZProbe$' -v ./internal/imgmask
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cards
+          path: ${{ runner.temp }}/cards
+          retention-days: 3
